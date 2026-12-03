@@ -1,0 +1,80 @@
+﻿@page "/login"
+@using DriveNow.Models
+@using DriveNow.Services
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Staff login | DriveNow</PageTitle>
+
+<div class="row justify-content-center mt-4">
+    <div class="col-12 col-md-8 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3">DriveNow</h1>
+                <p class="text-muted">Sign in to manage car rentals.</p>
+
+                @if (errorMessage is not null)
+                {
+                    <div class="alert alert-danger" role="alert">
+                        @errorMessage
+                    </div>
+                }
+
+                <EditForm Model="@loginModel"
+                          OnValidSubmit="HandleLogin"
+                          OnInvalidSubmit="ClearError"
+                          FormName="DriveNowLogin">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <InputText id="username"
+                                   class="form-control"
+                                   autocomplete="username"
+                                   @bind-Value="loginModel.Username" />
+                        <ValidationMessage For="@(() => loginModel.Username)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <InputText id="password"
+                                   type="password"
+                                   class="form-control"
+                                   autocomplete="current-password"
+                                   @bind-Value="loginModel.Password" />
+                        <ValidationMessage For="@(() => loginModel.Password)" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        Log in
+                    </button>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly LoginModel loginModel = new();
+    private string? errorMessage;
+
+    private void HandleLogin()
+    {
+        errorMessage = null;
+
+        if (Auth.Login(loginModel.Username, loginModel.Password))
+        {
+            loginModel.Password = "";
+            Navigation.NavigateTo("/");
+        }
+        else
+        {
+            errorMessage = "Invalid username or password.";
+        }
+    }
+
+    private void ClearError()
+    {
+        errorMessage = null;
+    }
+}
