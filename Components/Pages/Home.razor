@@ -4,14 +4,9 @@
 
 <PageTitle>DriveNow</PageTitle>
 
-@if (Auth.IsLoggedIn)
-{
-    <h1>DriveNow Staff Area</h1>
+<h1>DriveNow</h1>
+
+<StaffOnly>
+    <h2>Staff Area</h2>
     <p>Welcome, @Auth.CurrentUser.</p>
-}
-else
-{
-    <h1>DriveNow</h1>
-    <p>Sign in to access the staff area.</p>
-    <a class="btn btn-primary" href="login">Staff login</a>
-}
+</StaffOnly>
