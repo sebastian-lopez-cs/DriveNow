@@ -9,6 +9,7 @@
 <h1>Cars</h1>
 
 <StaffOnly>
+    @{ var matchingCars = MatchingCars(); }
     @if (isLoading)
     {
         <p role="status">Loading cars...</p>
@@ -26,6 +27,26 @@
     }
     else
     {
+        <div class="mb-3">
+            <label for="car-search" class="form-label">Search cars</label>
+            <input id="car-search" type="search" class="form-control"
+                   placeholder="Registration, make or model"
+                   @bind="searchText" @bind:event="oninput" />
+
+            <div class="form-check mt-2">
+                <input id="available-only" type="checkbox"
+                       class="form-check-input" @bind="availableOnly" />
+                <label for="available-only" class="form-check-label">
+                    Available only
+                </label>
+            </div>
+        </div>
+
+        @if (matchingCars.Count == 0)
+        {
+            <p role="status">No cars match your filters.</p>
+        }
+
         <div class="table-responsive">
             <table class="table table-striped">
                 <caption>Rental fleet</caption>
@@ -40,7 +61,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var car in cars)
+                    @foreach (var car in matchingCars)
                     {
                         <tr @key="car.Id">
                             <td>@car.RegistrationNumber</td>
@@ -59,6 +80,21 @@
 
 @code {
     private List<Car> cars = [];
+
+    private string searchText = "";
+    private bool availableOnly;
+
+    private List<Car> MatchingCars()
+    {
+        var term = searchText.Trim();
+
+        return cars.Where(car =>
+            (!availableOnly || car.Available) &&
+            (term.Length == 0 ||
+             $"{car.RegistrationNumber} {car.Make} {car.Model}"
+                 .Contains(term, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+    }
     private bool isLoading;
     private string? errorMessage;
 
@@ -86,3 +122,4 @@
         }
     }
 }
+
