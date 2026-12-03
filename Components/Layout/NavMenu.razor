@@ -1,30 +1,61 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@using DriveNow.Services
+@implements IDisposable
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">DriveNow</a>
     </div>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<input type="checkbox" title="Toggle navigation" class="navbar-toggler" />
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
+<div class="nav-scrollable"
+     onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="nav flex-column" aria-label="Main navigation">
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+                Home
             </NavLink>
         </div>
 
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="counter">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
+            @if (Auth.IsLoggedIn)
+            {
+                <button type="button"
+                        class="nav-link w-100 text-start border-0"
+                        @onclick="HandleLogout">
+                    Log out
+                </button>
+            }
+            else
+            {
+                <NavLink class="nav-link" href="login">Log in</NavLink>
+            }
         </div>
     </nav>
 </div>
 
+@code {
+    protected override void OnInitialized()
+    {
+        Auth.OnChange += RefreshMenu;
+    }
+
+    private void RefreshMenu()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleLogout()
+    {
+        Auth.Logout();
+        Navigation.NavigateTo("/login");
+    }
+
+    public void Dispose()
+    {
+        Auth.OnChange -= RefreshMenu;
+    }
+}
