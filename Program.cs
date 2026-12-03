@@ -6,6 +6,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+builder.Services.AddScoped<AuthService>();
+
 builder.Services.AddHttpClient<CarService>(ConfigureApiClient);
 builder.Services.AddHttpClient<BookingService>(ConfigureApiClient);
 builder.Services.AddHttpClient<LocationService>(ConfigureApiClient);
