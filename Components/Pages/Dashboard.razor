@@ -1,0 +1,89 @@
+﻿@page "/dashboard"
+@using DriveNow.Services
+@inject AuthService Auth
+@inject CarService Cars
+@inject BookingService Bookings
+@inject LocationService Locations
+
+<PageTitle>Dashboard | DriveNow</PageTitle>
+
+<h1>Dashboard</h1>
+
+<StaffOnly>
+    @if (isLoading)
+    {
+        <p role="status">Loading dashboard...</p>
+    }
+    else if (errorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+    else if (stats is not null)
+    {
+        <dl class="row g-3">
+            @foreach (var stat in stats)
+            {
+                <div class="col-6 col-lg-3">
+                    <div class="card card-body h-100">
+                        <dt>@stat.Label</dt>
+                        <dd class="fs-3 mb-0">@stat.Count</dd>
+                    </div>
+                </div>
+            }
+        </dl>
+    }
+
+    <button class="btn btn-outline-primary"
+            disabled="@isLoading"
+            @onclick="LoadDashboardAsync">
+        Refresh dashboard
+    </button>
+</StaffOnly>
+
+@code {
+    private (string Label, int Count)[]? stats;
+    private bool isLoading;
+    private string? errorMessage;
+
+    protected override Task OnInitializedAsync() => LoadDashboardAsync();
+
+    private async Task LoadDashboardAsync()
+    {
+        if (!Auth.IsLoggedIn || isLoading)
+            return;
+
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var carsTask = Cars.GetCarsAsync();
+            var bookingsTask = Bookings.GetBookingsAsync();
+            var locationsTask = Locations.GetLocationsAsync();
+
+            await Task.WhenAll(carsTask, bookingsTask, locationsTask);
+
+            var cars = await carsTask;
+            var bookings = await bookingsTask;
+            var locations = await locationsTask;
+            var today = DateTime.Today;
+
+            stats =
+            [
+                ("Total cars", cars.Count),
+                ("Available cars", cars.Count(car => car.Available)),
+                ("Active bookings", bookings.Count(booking =>
+                    booking.StartDate.Date <= today && today < booking.EndDate.Date)),
+                ("Total locations", locations.Count)
+            ];
+        }
+        catch (ApiException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
