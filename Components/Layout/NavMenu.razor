@@ -23,6 +23,9 @@
         <div class="nav-item px-3">
             @if (Auth.IsLoggedIn)
             {
+                <NavLink class="nav-link" href="dashboard">
+                    Dashboard
+                </NavLink>
                 <button type="button"
                         class="nav-link w-100 text-start border-0"
                         @onclick="HandleLogout">
@@ -59,3 +62,4 @@
         Auth.OnChange -= RefreshMenu;
     }
 }
+
