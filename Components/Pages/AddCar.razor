@@ -1,13 +1,14 @@
 ﻿@page "/cars/new"
+@page "/cars/edit/{CarId:int}"
 @using DriveNow.Models
 @using DriveNow.Services
 @inject AuthService Auth
 @inject CarService CarApi
 @inject NavigationManager Navigation
 
-<PageTitle>Add car | DriveNow</PageTitle>
+<PageTitle>@PageHeading | DriveNow</PageTitle>
 
-<h1>Add car</h1>
+<h1>@PageHeading</h1>
 
 <StaffOnly>
     @if (errorMessage is not null)
@@ -15,7 +16,13 @@
         <div class="alert alert-danger" role="alert">@errorMessage</div>
     }
 
-    <EditForm Model="@car" OnValidSubmit="SaveAsync" FormName="AddCar">
+    @if (isLoading)
+    {
+        <p role="status">Loading car...</p>
+    }
+    else if (car is not null)
+    {
+    <EditForm Model="@car" OnValidSubmit="SaveAsync" FormName="CarForm">
         <DataAnnotationsValidator />
 
         <fieldset disabled="@isSaving">
@@ -71,16 +78,66 @@
             <a class="btn btn-outline-secondary" href="cars">Cancel</a>
         </fieldset>
     </EditForm>
+    }
+    else
+    {
+        <a class="btn btn-outline-secondary" href="cars">Back to cars</a>
+    }
 </StaffOnly>
 
 @code {
-    private readonly Car car = new();
+    [Parameter]
+    public int? CarId { get; set; }
+
+    private string PageHeading => CarId.HasValue ? "Edit car" : "Add car";
+    private Car? car;
+    private bool isLoading;
+    private int loadVersion;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var version = ++loadVersion;
+        car = null;
+        errorMessage = null;
+        isLoading = false;
+
+        if (!Auth.IsLoggedIn)
+            return;
+
+        if (CarId is not int id)
+        {
+            car = new Car();
+            return;
+        }
+
+        isLoading = true;
+
+        try
+        {
+            var loadedCar = await CarApi.GetCarByIdAsync(id);
+            if (version == loadVersion)
+                car = loadedCar;
+        }
+        catch (ApiException ex)
+        {
+            if (version == loadVersion)
+                errorMessage = ex.Message;
+        }
+        finally
+        {
+            if (version == loadVersion)
+                isLoading = false;
+        }
+    }
     private bool isSaving;
     private string? errorMessage;
 
     private async Task SaveAsync()
     {
-        if (!Auth.IsLoggedIn || isSaving)
+        var car = this.car;
+        var id = CarId;
+
+        if (!Auth.IsLoggedIn || isSaving || car is null)
             return;
 
         isSaving = true;
@@ -100,7 +157,7 @@
             }
 
             var existingCars = await CarApi.GetCarsAsync();
-            if (existingCars.Any(existing => string.Equals(
+            if (existingCars.Any(existing => existing.Id != id && string.Equals(
                     existing.RegistrationNumber?.Trim(), car.RegistrationNumber,
                     StringComparison.OrdinalIgnoreCase)))
             {
@@ -111,7 +168,10 @@
             if (!Auth.IsLoggedIn)
                 return;
 
-            await CarApi.CreateCarAsync(car);
+            if (id.HasValue)
+                await CarApi.UpdateCarAsync(car);
+            else
+                await CarApi.CreateCarAsync(car);
 
             if (Auth.IsLoggedIn)
                 Navigation.NavigateTo("/cars");
@@ -128,3 +188,4 @@
         }
     }
 }
+
