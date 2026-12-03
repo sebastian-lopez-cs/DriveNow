@@ -1,0 +1,130 @@
+﻿@page "/cars/new"
+@using DriveNow.Models
+@using DriveNow.Services
+@inject AuthService Auth
+@inject CarService CarApi
+@inject NavigationManager Navigation
+
+<PageTitle>Add car | DriveNow</PageTitle>
+
+<h1>Add car</h1>
+
+<StaffOnly>
+    @if (errorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    <EditForm Model="@car" OnValidSubmit="SaveAsync" FormName="AddCar">
+        <DataAnnotationsValidator />
+
+        <fieldset disabled="@isSaving">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="registration">Registration</label>
+                    <InputText id="registration" class="form-control"
+                               @bind-Value="car.RegistrationNumber" />
+                    <ValidationMessage For="@(() => car.RegistrationNumber)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="make">Make</label>
+                    <InputText id="make" class="form-control" @bind-Value="car.Make" />
+                    <ValidationMessage For="@(() => car.Make)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="model">Model</label>
+                    <InputText id="model" class="form-control" @bind-Value="car.Model" />
+                    <ValidationMessage For="@(() => car.Model)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="year">Year</label>
+                    <InputNumber id="year" class="form-control" @bind-Value="car.Year" />
+                    <ValidationMessage For="@(() => car.Year)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="rate">Daily rate (€)</label>
+                    <InputNumber id="rate" class="form-control" step="0.01"
+                                 @bind-Value="car.DailyRate" />
+                    <ValidationMessage For="@(() => car.DailyRate)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="fuel">Fuel type</label>
+                    <InputText id="fuel" class="form-control" @bind-Value="car.FuelType" />
+                    <ValidationMessage For="@(() => car.FuelType)" />
+                </div>
+            </div>
+
+            <div class="form-check my-3">
+                <InputCheckbox id="available" class="form-check-input"
+                               @bind-Value="car.Available" />
+                <label class="form-check-label" for="available">Available</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                @(isSaving ? "Saving..." : "Save car")
+            </button>
+            <a class="btn btn-outline-secondary" href="cars">Cancel</a>
+        </fieldset>
+    </EditForm>
+</StaffOnly>
+
+@code {
+    private readonly Car car = new();
+    private bool isSaving;
+    private string? errorMessage;
+
+    private async Task SaveAsync()
+    {
+        if (!Auth.IsLoggedIn || isSaving)
+            return;
+
+        isSaving = true;
+        errorMessage = null;
+
+        try
+        {
+            car.RegistrationNumber = car.RegistrationNumber.Trim();
+            car.Make = car.Make.Trim();
+            car.Model = car.Model.Trim();
+            car.FuelType = car.FuelType.Trim();
+
+            if (car.RegistrationNumber.Length < 5)
+            {
+                errorMessage = "Registration must contain at least 5 characters after trimming spaces.";
+                return;
+            }
+
+            var existingCars = await CarApi.GetCarsAsync();
+            if (existingCars.Any(existing => string.Equals(
+                    existing.RegistrationNumber?.Trim(), car.RegistrationNumber,
+                    StringComparison.OrdinalIgnoreCase)))
+            {
+                errorMessage = "A car with this registration already exists.";
+                return;
+            }
+
+            if (!Auth.IsLoggedIn)
+                return;
+
+            await CarApi.CreateCarAsync(car);
+
+            if (Auth.IsLoggedIn)
+                Navigation.NavigateTo("/cars");
+        }
+        catch (ApiException ex)
+        {
+            errorMessage = ex.IsConflict
+                ? "The API reported a conflict. Check whether this registration already exists."
+                : ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

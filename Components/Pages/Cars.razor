@@ -9,6 +9,7 @@
 <h1>Cars</h1>
 
 <StaffOnly>
+    <a class="btn btn-primary mb-3" href="cars/new">Add car</a>
     @{ var matchingCars = MatchingCars(); }
     @if (isLoading)
     {
@@ -122,4 +123,5 @@
         }
     }
 }
+
 
