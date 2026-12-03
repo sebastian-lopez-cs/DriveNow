@@ -1,0 +1,88 @@
+﻿@page "/cars"
+@using DriveNow.Models
+@using DriveNow.Services
+@inject AuthService Auth
+@inject CarService CarApi
+
+<PageTitle>Cars | DriveNow</PageTitle>
+
+<h1>Cars</h1>
+
+<StaffOnly>
+    @if (isLoading)
+    {
+        <p role="status">Loading cars...</p>
+    }
+    else if (errorMessage is not null)
+    {
+        <p class="alert alert-danger" role="alert">@errorMessage</p>
+        <button type="button" class="btn btn-outline-primary" @onclick="LoadCarsAsync">
+            Try again
+        </button>
+    }
+    else if (cars.Count == 0)
+    {
+        <p>No cars are listed.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <caption>Rental fleet</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Registration</th>
+                        <th scope="col">Car</th>
+                        <th scope="col">Year</th>
+                        <th scope="col">Fuel</th>
+                        <th scope="col">Daily rate</th>
+                        <th scope="col">Availability</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var car in cars)
+                    {
+                        <tr @key="car.Id">
+                            <td>@car.RegistrationNumber</td>
+                            <td>@car.Make @car.Model</td>
+                            <td>@car.Year</td>
+                            <td>@car.FuelType</td>
+                            <td>€@car.DailyRate.ToString("0.00")</td>
+                            <td>@(car.Available ? "Available" : "Unavailable")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</StaffOnly>
+
+@code {
+    private List<Car> cars = [];
+    private bool isLoading;
+    private string? errorMessage;
+
+    protected override Task OnInitializedAsync() => LoadCarsAsync();
+
+    private async Task LoadCarsAsync()
+    {
+        if (!Auth.IsLoggedIn || isLoading)
+            return;
+
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            cars = await CarApi.GetCarsAsync();
+        }
+        catch (ApiException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
