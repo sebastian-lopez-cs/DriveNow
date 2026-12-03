@@ -1,0 +1,87 @@
+﻿@page "/bookings"
+@using DriveNow.Models
+@using DriveNow.Services
+@inject AuthService Auth
+@inject BookingService BookingApi
+
+<PageTitle>Bookings | DriveNow</PageTitle>
+
+<h1>Bookings</h1>
+
+<StaffOnly>
+    @if (isLoading)
+    {
+        <p role="status">Loading bookings...</p>
+    }
+    else if (errorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+        <button type="button" class="btn btn-outline-primary"
+                @onclick="LoadBookingsAsync">
+            Try again
+        </button>
+    }
+    else if (bookings.Count == 0)
+    {
+        <p>No bookings are listed.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <caption>Rental bookings</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Car ID</th>
+                        <th scope="col">Location ID</th>
+                        <th scope="col">Pickup</th>
+                        <th scope="col">Return</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var booking in bookings)
+                    {
+                        <tr @key="booking.Id">
+                            <td>@booking.CustomerName</td>
+                            <td>@booking.CarId</td>
+                            <td>@booking.LocationId</td>
+                            <td>@booking.StartDate.ToString("dd MMM yyyy")</td>
+                            <td>@booking.EndDate.ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</StaffOnly>
+
+@code {
+    private List<Booking> bookings = [];
+    private bool isLoading;
+    private string? errorMessage;
+
+    protected override Task OnInitializedAsync() => LoadBookingsAsync();
+
+    private async Task LoadBookingsAsync()
+    {
+        if (!Auth.IsLoggedIn || isLoading)
+            return;
+
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            bookings = await BookingApi.GetBookingsAsync();
+        }
+        catch (ApiException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
