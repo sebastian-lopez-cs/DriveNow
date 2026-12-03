@@ -72,7 +72,11 @@
                             <td>@car.FuelType</td>
                             <td>€@car.DailyRate.ToString("0.00")</td>
                             <td>@(car.Available ? "Available" : "Unavailable")</td>
-                            <td><a href="@($"cars/edit/{car.Id}")">Edit</a></td>
+                            <td>
+                                <a href="@($"cars/edit/{car.Id}")">Edit</a>
+                                <a class="text-danger ms-2"
+                                   href="@($"cars/delete/{car.Id}")">Delete</a>
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -125,6 +129,7 @@
         }
     }
 }
+
 
 
 

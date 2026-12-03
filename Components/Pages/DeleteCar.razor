@@ -1,0 +1,120 @@
+﻿@page "/cars/delete/{CarId:int}"
+@using DriveNow.Models
+@using DriveNow.Services
+@inject AuthService Auth
+@inject CarService CarApi
+@inject BookingService BookingApi
+@inject NavigationManager Navigation
+
+<PageTitle>Delete car | DriveNow</PageTitle>
+
+<h1>Delete car</h1>
+
+<StaffOnly>
+    @if (errorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    @if (isLoading)
+    {
+        <p role="status">Loading car...</p>
+    }
+    else if (car is not null)
+    {
+        <p>Delete <strong>@car.RegistrationNumber</strong> (@car.Make @car.Model)?</p>
+        <button type="button" class="btn btn-danger"
+                disabled="@isDeleting" @onclick="ConfirmDeleteAsync">
+            @(isDeleting ? "Deleting..." : "Confirm delete")
+        </button>
+    }
+
+    @if (!isDeleting)
+    {
+        <a class="btn btn-outline-secondary" href="cars">Back to cars</a>
+    }
+</StaffOnly>
+
+@code {
+    [Parameter]
+    public int CarId { get; set; }
+
+    private Car? car;
+    private bool isLoading;
+    private bool isDeleting;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        car = null;
+        errorMessage = null;
+
+        if (!Auth.IsLoggedIn)
+            return;
+
+        var id = CarId;
+        isLoading = true;
+
+        try
+        {
+            var loadedCar = await CarApi.GetCarByIdAsync(id);
+            if (id == CarId)
+                car = loadedCar;
+        }
+        catch (ApiException ex)
+        {
+            if (id == CarId)
+                errorMessage = ex.Message;
+        }
+        finally
+        {
+            if (id == CarId)
+                isLoading = false;
+        }
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (!Auth.IsLoggedIn || isDeleting || car is null || car.Id != CarId)
+            return;
+
+        var id = car.Id;
+        isDeleting = true;
+        errorMessage = null;
+
+        try
+        {
+            var bookings = await BookingApi.GetBookingsAsync();
+
+            if (!Auth.IsLoggedIn || id != CarId)
+                return;
+
+            var today = DateTime.Today;
+            var hasActiveBooking = bookings.Any(booking =>
+                booking.CarId == id &&
+                booking.StartDate.Date <= today &&
+                today < booking.EndDate.Date);
+
+            if (hasActiveBooking)
+            {
+                errorMessage = "This car has an active booking and cannot be deleted.";
+                return;
+            }
+
+            await CarApi.DeleteCarAsync(id);
+
+            if (Auth.IsLoggedIn && id == CarId)
+                Navigation.NavigateTo("/cars");
+        }
+        catch (ApiException ex)
+        {
+            errorMessage = ex.IsConflict
+                ? "The API refused to delete this car because it conflicts with an existing record."
+                : ex.Message;
+        }
+        finally
+        {
+            isDeleting = false;
+        }
+    }
+}
