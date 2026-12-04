@@ -1,0 +1,104 @@
+﻿@page "/locations"
+@using DriveNow.Models
+@using DriveNow.Services
+@inject AuthService Auth
+@inject LocationService LocationApi
+
+<PageTitle>Locations | DriveNow</PageTitle>
+
+<h1>Rental locations</h1>
+
+<StaffOnly>
+    @if (isLoading)
+    {
+        <p role="status">Loading locations...</p>
+    }
+    else if (errorMessage is not null)
+    {
+        <p class="alert alert-danger" role="alert">@errorMessage</p>
+        <button type="button" class="btn btn-outline-primary"
+                @onclick="LoadLocationsAsync">Try again</button>
+    }
+    else if (locations.Count == 0)
+    {
+        <p>No rental locations are listed.</p>
+    }
+    else
+    {
+        <div class="mb-3">
+            <label for="location-search" class="form-label">Search locations</label>
+            <input id="location-search" type="search" class="form-control"
+                   placeholder="Branch name, city or county"
+                   @bind="searchText" @bind:event="oninput" />
+        </div>
+
+        var matches = FindLocations();
+
+        @if (matches.Count == 0)
+        {
+            <p role="status">No locations match your search.</p>
+        }
+
+        @foreach (var location in matches)
+        {
+            <details class="border rounded p-3 mb-2" @key="location.Id">
+                <summary>@location.Name</summary>
+                <dl class="mt-2 mb-0">
+                    <dt>City</dt>
+                    <dd>@DisplayValue(location.City)</dd>
+                    <dt>County</dt>
+                    <dd>@DisplayValue(location.County)</dd>
+                    <dt>Address</dt>
+                    <dd>@DisplayValue(location.Address)</dd>
+                    <dt>Phone</dt>
+                    <dd>@DisplayValue(location.Phone)</dd>
+                </dl>
+            </details>
+        }
+    }
+</StaffOnly>
+
+@code {
+    private List<Location> locations = [];
+    private string searchText = "";
+    private bool isLoading;
+    private string? errorMessage;
+
+    protected override Task OnInitializedAsync() => LoadLocationsAsync();
+
+    private async Task LoadLocationsAsync()
+    {
+        if (!Auth.IsLoggedIn || isLoading)
+            return;
+
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            locations = await LocationApi.GetLocationsAsync();
+        }
+        catch (ApiException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private List<Location> FindLocations()
+    {
+        var term = searchText.Trim();
+
+        return locations.Where(location =>
+            $"{location.Name} {location.City} {location.County}"
+                .Contains(term, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(location => location.Name)
+            .ToList();
+    }
+
+    private static string DisplayValue(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "Not provided" : value;
+}
