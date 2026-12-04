@@ -1,0 +1,190 @@
+﻿@page "/bookings/new"
+@using DriveNow.Models
+@using DriveNow.Services
+@inject AuthService Auth
+@inject CarService CarApi
+@inject LocationService LocationApi
+@inject BookingService BookingApi
+@inject NavigationManager Navigation
+
+<PageTitle>Create booking | DriveNow</PageTitle>
+
+<h1>Create booking</h1>
+
+<StaffOnly>
+    @if (errorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    @if (isLoading)
+    {
+        <p role="status">Loading cars and locations...</p>
+    }
+    else if (!optionsLoaded)
+    {
+        <button type="button" class="btn btn-outline-primary"
+                @onclick="LoadOptionsAsync">Try again</button>
+    }
+    else if (cars.Count == 0 || locations.Count == 0)
+    {
+        <p>At least one car and one rental location are required to create a booking.</p>
+    }
+    else
+    {
+        <EditForm Model="@booking" OnValidSubmit="SaveAsync" FormName="AddBooking">
+            <DataAnnotationsValidator />
+
+            <fieldset disabled="@isSaving">
+                <div class="mb-3">
+                    <label class="form-label" for="customer">Customer name</label>
+                    <InputText id="customer" class="form-control"
+                               @bind-Value="booking.CustomerName" />
+                    <ValidationMessage For="@(() => booking.CustomerName)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="car">Car</label>
+                    <InputSelect id="car" class="form-select" @bind-Value="booking.CarId">
+                        <option value="0">Select a car</option>
+                        @foreach (var car in cars)
+                        {
+                            <option value="@car.Id">
+                                @car.RegistrationNumber — @car.Make @car.Model
+                            </option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="@(() => booking.CarId)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="location">Rental location</label>
+                    <InputSelect id="location" class="form-select"
+                                 @bind-Value="booking.LocationId">
+                        <option value="0">Select a location</option>
+                        @foreach (var location in locations)
+                        {
+                            <option value="@location.Id">@location.Name</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="@(() => booking.LocationId)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="pickup">Pickup date</label>
+                    <InputDate id="pickup" class="form-control"
+                               @bind-Value="booking.StartDate" />
+                    <ValidationMessage For="@(() => booking.StartDate)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="return">Return date</label>
+                    <InputDate id="return" class="form-control"
+                               @bind-Value="booking.EndDate" />
+                    <ValidationMessage For="@(() => booking.EndDate)" />
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    @(isSaving ? "Saving..." : "Save booking")
+                </button>
+            </fieldset>
+        </EditForm>
+    }
+
+    @if (!isSaving)
+    {
+        <a class="btn btn-outline-secondary mt-2" href="bookings">Back to bookings</a>
+    }
+</StaffOnly>
+
+@code {
+    private readonly Booking booking = new();
+    private List<Car> cars = [];
+    private List<Location> locations = [];
+    private bool isLoading;
+    private bool optionsLoaded;
+    private bool isSaving;
+    private string? errorMessage;
+
+    protected override Task OnInitializedAsync() => LoadOptionsAsync();
+
+    private async Task LoadOptionsAsync()
+    {
+        if (!Auth.IsLoggedIn || isLoading)
+            return;
+
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var carsTask = CarApi.GetCarsAsync();
+            var locationsTask = LocationApi.GetLocationsAsync();
+            await Task.WhenAll(carsTask, locationsTask);
+
+            cars = await carsTask;
+            locations = await locationsTask;
+            optionsLoaded = true;
+        }
+        catch (ApiException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Auth.IsLoggedIn || isSaving)
+            return;
+
+        errorMessage = null;
+
+        if (!cars.Any(car => car.Id == booking.CarId) ||
+            !locations.Any(location => location.Id == booking.LocationId))
+        {
+            errorMessage = "Select a car and location from the lists.";
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            var existingBookings = await BookingApi.GetBookingsAsync();
+
+            if (!Auth.IsLoggedIn)
+                return;
+
+            var overlaps = existingBookings.Any(existing =>
+                existing.CarId == booking.CarId &&
+                existing.StartDate.Date < booking.EndDate.Date &&
+                booking.StartDate.Date < existing.EndDate.Date);
+
+            if (overlaps)
+            {
+                errorMessage = "This car is already booked for part of that period.";
+                return;
+            }
+
+            booking.CustomerName = booking.CustomerName.Trim();
+            await BookingApi.CreateBookingAsync(booking);
+
+            if (Auth.IsLoggedIn)
+                Navigation.NavigateTo("/bookings");
+        }
+        catch (ApiException ex)
+        {
+            errorMessage = ex.IsConflict
+                ? "The API reported a booking conflict. Check the car and dates."
+                : ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
