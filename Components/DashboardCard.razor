@@ -1,0 +1,14 @@
+﻿<div class="col-6 col-lg-3">
+    <div class="card card-body h-100">
+        <dt>@Label</dt>
+        <dd class="fs-3 mb-0">@Count</dd>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public int Count { get; set; }
+}
