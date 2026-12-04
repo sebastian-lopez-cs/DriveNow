@@ -58,3 +58,47 @@ h1:focus {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+/* DriveNow forest theme */
+main h1 {
+    color: #173b2a;
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+}
+
+main .card {
+    border-color: #cddcd0;
+    border-radius: 0.75rem;
+}
+
+main .card dt {
+    color: #365845;
+}
+
+main .card dd {
+    color: #173b2a;
+    font-weight: 700;
+}
+
+main .table {
+    --bs-table-striped-bg: #edf3ee;
+}
+
+main .btn-primary {
+    --bs-btn-bg: #24553b;
+    --bs-btn-border-color: #24553b;
+    --bs-btn-hover-bg: #193e2b;
+    --bs-btn-hover-border-color: #193e2b;
+    --bs-btn-active-bg: #153525;
+    --bs-btn-active-border-color: #153525;
+}
+
+main .btn-outline-primary {
+    --bs-btn-color: #24553b;
+    --bs-btn-border-color: #24553b;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #24553b;
+    --bs-btn-hover-border-color: #24553b;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #193e2b;
+    --bs-btn-active-border-color: #193e2b;
+}

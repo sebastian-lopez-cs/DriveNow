@@ -96,3 +96,17 @@ main {
         right: 0.75rem;
         top: 0.5rem;
     }
+
+.sidebar {
+    background-image: linear-gradient(180deg, #173b2a, #10271d);
+}
+
+main {
+    min-width: 0;
+    background-color: #f3f6f1;
+}
+
+.top-row {
+    background-color: #ffffff;
+    border-bottom-color: #d7e2d9;
+}

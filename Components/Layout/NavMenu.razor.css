@@ -103,3 +103,17 @@
         overflow-y: auto;
     }
 }
+
+.navbar-brand {
+    font-weight: 700;
+}
+
+.nav-item ::deep .nav-link {
+    color: #e4eee6;
+}
+
+.nav-item ::deep a.active {
+    background-color: #36694e;
+    color: #ffffff;
+    font-weight: 600;
+}
