@@ -9,6 +9,10 @@
 <h1>Bookings</h1>
 
 <StaffOnly>
+    @if (cancellationError is not null)
+    {
+        <div class="alert alert-danger" role="alert">@cancellationError</div>
+    }
     <a class="btn btn-primary mb-3" href="bookings/new">Create booking</a>
     @if (isLoading)
     {
@@ -38,6 +42,7 @@
                         <th scope="col">Location ID</th>
                         <th scope="col">Pickup</th>
                         <th scope="col">Return</th>
+                        <th scope="col">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -49,6 +54,30 @@
                             <td>@booking.LocationId</td>
                             <td>@booking.StartDate.ToString("dd MMM yyyy")</td>
                             <td>@booking.EndDate.ToString("dd MMM yyyy")</td>
+                            <td>
+                                @if (bookingToCancel == booking.Id)
+                                {
+                                    <p class="mb-1">Cancel booking #@booking.Id?</p>
+                                    <button type="button" class="btn btn-sm btn-danger"
+                                            disabled="@isCancelling"
+                                            @onclick="ConfirmCancellationAsync">
+                                        @(isCancelling ? "Cancelling..." : "Confirm cancellation")
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            disabled="@isCancelling"
+                                            @onclick="() => bookingToCancel = null">
+                                        Keep booking
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            disabled="@isCancelling"
+                                            @onclick="() => SelectForCancellation(booking.Id)">
+                                        Cancel booking
+                                    </button>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -58,6 +87,41 @@
 </StaffOnly>
 
 @code {
+    private int? bookingToCancel;
+    private bool isCancelling;
+
+    private void SelectForCancellation(int id)
+    {
+        cancellationError = null;
+        bookingToCancel = id;
+    }
+
+    private string? cancellationError;
+
+    private async Task ConfirmCancellationAsync()
+    {
+        if (!Auth.IsLoggedIn || isCancelling || bookingToCancel is not int id)
+            return;
+
+        isCancelling = true;
+        cancellationError = null;
+
+        try
+        {
+            await BookingApi.DeleteBookingAsync(id);
+            bookings.RemoveAll(booking => booking.Id == id);
+            bookingToCancel = null;
+        }
+        catch (ApiException ex)
+        {
+            cancellationError = ex.Message;
+        }
+        finally
+        {
+            isCancelling = false;
+        }
+    }
+
     private List<Booking> bookings = [];
     private bool isLoading;
     private string? errorMessage;
@@ -86,4 +150,5 @@
         }
     }
 }
+
 
