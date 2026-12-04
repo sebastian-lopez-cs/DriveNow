@@ -42,6 +42,7 @@
                         <th scope="col">Location ID</th>
                         <th scope="col">Pickup</th>
                         <th scope="col">Return</th>
+                        <th scope="col">Vehicle status</th>
                         <th scope="col">Actions</th>
                     </tr>
                 </thead>
@@ -54,6 +55,25 @@
                             <td>@booking.LocationId</td>
                             <td>@booking.StartDate.ToString("dd MMM yyyy")</td>
                             <td>@booking.EndDate.ToString("dd MMM yyyy")</td>
+                            <td>
+                                @if (booking.StartDate.Date <= DateTime.Today &&
+                                     DateTime.Today < booking.EndDate.Date)
+                                {
+                                    <span class="badge text-bg-danger">
+                                        Unavailable (active booking)
+                                    </span>
+                                }
+                                else if (DateTime.Today < booking.StartDate.Date)
+                                {
+                                    <span class="badge text-bg-secondary">
+                                        Upcoming booking
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Booking ended</span>
+                                }
+                            </td>
                             <td>
                                 @if (bookingToCancel == booking.Id)
                                 {
@@ -150,5 +170,6 @@
         }
     }
 }
+
 
 
